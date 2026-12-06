@@ -1,4 +1,5 @@
 import { requireUser } from "../../utils/auth";
+import { ensureUserRecord } from "../../utils/users";
 
 /**
  * Публичные поля текущего пользователя.
@@ -26,11 +27,17 @@ interface MeResponse {
  * клиентом для проверки, что вход действителен на сервере, а не только в
  * браузере.
  *
+ * Заодно это точка регистрации пользователя в приложении: первый успешный
+ * вызов после входа создаёт запись в таблице `users`. Так регистрация не
+ * требует отдельного эндпоинта и не может быть вызвана клиентом напрямую.
+ *
  * @returns `MeResponse` — только явно перечисленные безопасные поля.
  * @throws 401 «Требуется вход», если сессии нет или она недействительна.
  */
 export default defineEventHandler(async (): Promise<MeResponse> => {
   const user = await requireUser();
+
+  await ensureUserRecord(user);
 
   return {
     id: user.id,
