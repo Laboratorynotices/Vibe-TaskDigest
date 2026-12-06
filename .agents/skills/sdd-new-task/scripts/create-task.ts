@@ -414,11 +414,9 @@ export function createTaskFile(options: CreateTaskOptions): CreatedTask {
   mkdirSync(backlogDir, { recursive: true });
 
   const slug = slugifyTitle(options.title ?? "");
-  let warnings: readonly string[] = [];
 
   for (let attempt = 0; attempt < MAX_CREATE_ATTEMPTS; attempt += 1) {
     const scan = scanTasks(options.rootDir);
-    warnings = scan.warnings;
 
     const numbering = determineNumbering(scan.tasks);
     const fileName = `${numbering.padded}-${slug}.md`;
@@ -441,7 +439,7 @@ export function createTaskFile(options: CreateTaskOptions): CreatedTask {
       );
     }
 
-    return { ...numbering, filePath, relativePath, warnings };
+    return { ...numbering, filePath, relativePath, warnings: scan.warnings };
   }
 
   throw new Error(
