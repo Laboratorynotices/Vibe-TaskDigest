@@ -1,25 +1,4 @@
-import {
-  doublePrecision,
-  integer,
-  pgTable,
-  serial,
-  text,
-  timestamp,
-} from "drizzle-orm/pg-core";
-
-/**
- * Демонстрационная таблица, созданная `netlify database init`.
- *
- * Оставлена как есть: миграции `create_planets` и `seed_planets` уже применены
- * к локальной БД, а применённые миграции нельзя удалять. К данным приложения
- * таблица отношения не имеет.
- */
-export const planets = pgTable("planets", {
-  id: serial("id").primaryKey(),
-  name: text("name").notNull(),
-  massKg: doublePrecision("mass_kg").notNull(),
-  temperatureCelsius: integer("temperature_celsius").notNull(),
-});
+import { pgTable, serial, text, timestamp } from "drizzle-orm/pg-core";
 
 /**
  * Пользователи приложения.

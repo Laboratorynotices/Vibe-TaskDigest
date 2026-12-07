@@ -180,7 +180,7 @@ project/
 ├── types/                      # Типы, используемые более чем в одном файле
 │
 ├── db/
-│   └── schema.ts               # Схема БД для Drizzle: таблицы users и planets
+│   └── schema.ts               # Схема БД для Drizzle: таблица users
 │
 ├── netlify/
 │   └── database/
@@ -247,7 +247,6 @@ project/
 ### Таблицы в базе
 
 - **`users`** — зарегистрированные пользователи: `id` (внутренний номер), `identity_id` (идентификатор Netlify Identity, уникальный), `system_hash` (короткий уникальный хеш для URL), `registered_at`, `last_login_at`. Запись создаёт сервер при первом авторизованном запросе (`ensureUserRecord` в `server/utils/users.ts`); `system_hash` вычисляется один раз и дальше не меняется.
-- **`planets`** — демонстрационная таблица от `netlify database init`; к данным приложения не относится.
 
 Схема — `db/schema.ts`, SQL-миграции — `netlify/database/migrations/`. Уже применённые миграции не редактируются: любое изменение схемы оформляется новой миграцией.
 

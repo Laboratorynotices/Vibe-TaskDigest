@@ -161,7 +161,7 @@ assets/
     └── ...             # theme.css и прочие общие файлы
 types/            # типы, используемые более чем в одном файле
 db/
-└── schema.ts     # схема БД для Drizzle: таблицы users и planets
+└── schema.ts     # схема БД для Drizzle: таблица users
 netlify/
 └── database/
     └── migrations/  # SQL-миграции Netlify DB (применяются при деплое)
