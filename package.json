@@ -16,12 +16,12 @@
     "@netlify/nuxt": "1.0.1",
     "@nuxt/eslint": "1.17.0",
     "@nuxtjs/i18n": "10.6.0",
-    "@nuxtjs/seo": "6.0.1",
+    "@nuxtjs/seo": "^6.1.0",
     "drizzle-orm": "^1.0.0-beta.22",
     "eslint": "^10.15.0",
     "nuxt": "^4.7.1",
     "vue": "^3.5.45",
-    "vue-router": "^5.4.0"
+    "vue-router": "^5.6.1"
   },
   "devDependencies": {
     "@nuxt/test-utils": "^4.4.0",
@@ -30,5 +30,9 @@
     "netlify-cli": "^27.23.1",
     "happy-dom": "^21.0.4",
     "vitest": "^5.1.1"
+  },
+  "overrides": {
+    "unhead": "3.5.5",
+    "@nuxt/kit": "4.7.1"
   }
 }
