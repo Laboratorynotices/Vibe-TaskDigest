@@ -22,6 +22,15 @@ const UNIQUE_VIOLATION_CODE = "23505";
 const SYSTEM_HASH_CONSTRAINT = "users_system_hash_key";
 
 /**
+ * Формат системного хеша: от 1 до 43 символов base62.
+ *
+ * Такие значения создаёт `createSystemHash`; в URL они попадают без
+ * процентного кодирования. Значение другого формата не может принадлежать
+ * пользователю, поэтому функция поиска сразу возвращает `null` и не ходит в БД.
+ */
+const SYSTEM_HASH_PATTERN = /^[0-9a-zA-Z]{1,43}$/;
+
+/**
  * Запись пользователя из таблицы `users` в представлении приложения.
  *
  * `identityId` — служебный идентификатор Netlify Identity: он нужен серверу
@@ -32,6 +41,8 @@ export interface UserRecord {
   id: number;
   /** Идентификатор пользователя Netlify Identity. */
   identityId: string;
+  /** Отображаемое имя из профиля; пустая строка, если имени нет. */
+  name: string;
   /** Короткий уникальный системный хеш для URL. */
   systemHash: string;
   /** Момент регистрации в приложении. */
@@ -50,6 +61,7 @@ export interface UserRecord {
 interface UserRow {
   id: number;
   identityId: string;
+  name: string;
   systemHash: string;
   registeredAt: Date | string;
   lastLoginAt: Date | string;
@@ -91,6 +103,7 @@ function toUserRecord(row: UserRow): UserRecord {
   return {
     id: row.id,
     identityId: row.identityId,
+    name: row.name,
     systemHash: row.systemHash,
     registeredAt: toDate(row.registeredAt),
     lastLoginAt: toDate(row.lastLoginAt),
@@ -121,11 +134,11 @@ function isSystemHashConflict(cause: unknown): boolean {
  * входе.
  *
  * Функция идемпотентна и вызывается на каждом авторизованном запросе: если
- * записи с таким `identity_id` ещё нет, она вставляется, иначе обновляется
- * только `last_login_at` — и только когда время входа действительно изменилось
- * (`IS DISTINCT FROM`), чтобы повторные запросы не писали в БД зря. `system_hash`
- * вычисляется один раз при регистрации и дальше не меняется, иначе сломались бы
- * ранее выданные ссылки.
+ * записи с таким `identity_id` ещё нет, она вставляется, иначе обновляются
+ * `last_login_at` и `name` — и только когда их значения действительно
+ * изменились (`IS DISTINCT FROM`), чтобы повторные запросы не писали в БД зря.
+ * `system_hash` вычисляется один раз при регистрации и дальше не меняется,
+ * иначе сломались бы ранее выданные ссылки.
  *
  * Все значения передаются в SQL как параметры; пользовательские строки в текст
  * запроса не попадают.
@@ -160,13 +173,16 @@ export async function ensureUserRecord(user: User): Promise<UserRecord> {
 
     try {
       const inserted = await database.sql<UserRow>`
-        INSERT INTO users (identity_id, system_hash, registered_at, last_login_at)
-        VALUES (${identityId}, ${systemHash}, ${registeredAt}, ${lastLoginAt})
+        INSERT INTO users (identity_id, name, system_hash, registered_at, last_login_at)
+        VALUES (${identityId}, ${name}, ${systemHash}, ${registeredAt}, ${lastLoginAt})
         ON CONFLICT (identity_id) DO UPDATE
-          SET last_login_at = EXCLUDED.last_login_at
+          SET last_login_at = EXCLUDED.last_login_at,
+              name = EXCLUDED.name
           WHERE users.last_login_at IS DISTINCT FROM EXCLUDED.last_login_at
+             OR users.name IS DISTINCT FROM EXCLUDED.name
         RETURNING id,
                   identity_id AS "identityId",
+                  name,
                   system_hash AS "systemHash",
                   registered_at AS "registeredAt",
                   last_login_at AS "lastLoginAt"
@@ -179,10 +195,12 @@ export async function ensureUserRecord(user: User): Promise<UserRecord> {
       }
 
       // `ON CONFLICT ... WHERE` без совпадения условия ничего не возвращает:
-      // запись уже есть и время входа не изменилось — читаем её отдельно.
+      // запись уже есть, и ни время входа, ни имя не изменились — читаем её
+      // отдельно.
       const existing = await database.sql<UserRow>`
         SELECT id,
                identity_id AS "identityId",
+               name,
                system_hash AS "systemHash",
                registered_at AS "registeredAt",
                last_login_at AS "lastLoginAt"
@@ -213,4 +231,41 @@ export async function ensureUserRecord(user: User): Promise<UserRecord> {
     statusCode: 500,
     statusMessage: "Не удалось подобрать свободный системный хеш",
   });
+}
+
+/**
+ * Находит пользователя по публичному системному хешу.
+ *
+ * Используется публичной страницей пользователя: хеш приходит из URL, поэтому
+ * сначала проверяется его формат. Значение неверного формата не может быть
+ * выданным хешем, и функция возвращает `null`, не обращаясь к БД. Запрос
+ * фильтруется по `system_hash` и передаёт значение параметром.
+ *
+ * @param systemHash — хеш из адреса страницы.
+ * @returns Запись пользователя или `null`, если хеш невалиден либо не найден.
+ * @throws Ошибки БД, если подключение недоступно или запрос не выполнился.
+ */
+export async function findUserBySystemHash(
+  systemHash: string,
+): Promise<UserRecord | null> {
+  const normalized = systemHash.trim();
+
+  if (!SYSTEM_HASH_PATTERN.test(normalized)) {
+    return null;
+  }
+
+  const database = getDatabase();
+  const rows = await database.sql<UserRow>`
+    SELECT id,
+           identity_id AS "identityId",
+           name,
+           system_hash AS "systemHash",
+           registered_at AS "registeredAt",
+           last_login_at AS "lastLoginAt"
+    FROM users
+    WHERE system_hash = ${normalized}
+  `;
+  const [row] = rows;
+
+  return row ? toUserRecord(row) : null;
 }

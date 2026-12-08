@@ -1,7 +1,11 @@
 // @vitest-environment node
 import type { User } from "@netlify/identity";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { ensureUserRecord, type UserRecord } from "./users";
+import {
+  ensureUserRecord,
+  findUserBySystemHash,
+  type UserRecord,
+} from "./users";
 
 const { sqlMock, getDatabaseMock } = vi.hoisted(() => ({
   sqlMock: vi.fn(),
@@ -29,6 +33,7 @@ const identityUser: User = {
 const userRow = {
   id: 1,
   identityId: "identity-1",
+  name: "Иван",
   systemHash: "aB3dE5fG",
   registeredAt: new Date("2026-11-20T10:00:00.000Z"),
   lastLoginAt: new Date("2026-12-05T09:30:00.000Z"),
@@ -81,6 +86,7 @@ describe("ensureUserRecord", () => {
     expect(record).toEqual({
       id: 1,
       identityId: "identity-1",
+      name: "Иван",
       systemHash: "aB3dE5fG",
       registeredAt: userRow.registeredAt,
       lastLoginAt: userRow.lastLoginAt,
@@ -95,11 +101,12 @@ describe("ensureUserRecord", () => {
     await ensureUserRecord(identityUser);
 
     const values = firstQueryValues();
-    // Параметры идут в порядке колонок: identity_id, system_hash, даты.
+    // Параметры идут в порядке колонок: identity_id, name, system_hash, даты.
     expect(values[0]).toBe("identity-1");
-    expect(values[1]).toMatch(/^[0-9a-zA-Z]{8}$/);
-    expect(values[2]).toBeInstanceOf(Date);
+    expect(values[1]).toBe("Иван");
+    expect(values[2]).toMatch(/^[0-9a-zA-Z]{8}$/);
     expect(values[3]).toBeInstanceOf(Date);
+    expect(values[4]).toBeInstanceOf(Date);
   });
 
   test("не вставляет пользовательские строки в текст SQL", async () => {
@@ -135,7 +142,8 @@ describe("ensureUserRecord", () => {
       ...unknown[],
     ];
     expect(record.systemHash).toBe("aB3dE5fG");
-    expect(secondValues[1]).not.toBe(firstValues[1]);
+    // Индекс 2 — system_hash: при повторе к источнику добавляется соль.
+    expect(secondValues[2]).not.toBe(firstValues[2]);
   });
 
   test("пробрасывает ошибки БД, не связанные с хешем", async () => {
@@ -162,8 +170,16 @@ describe("ensureUserRecord", () => {
     await ensureUserRecord({ id: "identity-2", provider: "google" });
 
     const values = firstQueryValues();
-    expect(values[2]).toBeInstanceOf(Date);
     expect(values[3]).toBeInstanceOf(Date);
+    expect(values[4]).toBeInstanceOf(Date);
+  });
+
+  test("сохраняет пустое имя, если Identity его не вернул", async () => {
+    sqlMock.mockResolvedValueOnce([userRow]);
+
+    await ensureUserRecord({ id: "identity-2", provider: "google" });
+
+    expect(firstQueryValues()[1]).toBe("");
   });
 
   test("прерывает работу без идентификатора пользователя", async () => {
@@ -182,5 +198,58 @@ describe("ensureUserRecord", () => {
     await expect(ensureUserRecord(identityUser)).rejects.toMatchObject({
       statusCode: 500,
     });
+  });
+});
+
+describe("findUserBySystemHash", () => {
+  beforeEach(() => {
+    sqlMock.mockReset();
+    getDatabaseMock.mockReset();
+    getDatabaseMock.mockReturnValue({ sql: sqlMock });
+  });
+
+  test("возвращает пользователя по системному хешу", async () => {
+    sqlMock.mockResolvedValueOnce([userRow]);
+
+    const record = await findUserBySystemHash("aB3dE5fG");
+
+    expect(record).toEqual({
+      id: 1,
+      identityId: "identity-1",
+      name: "Иван",
+      systemHash: "aB3dE5fG",
+      registeredAt: userRow.registeredAt,
+      lastLoginAt: userRow.lastLoginAt,
+    });
+  });
+
+  test("передаёт хеш параметром, а не частью текста SQL", async () => {
+    sqlMock.mockResolvedValueOnce([userRow]);
+
+    await findUserBySystemHash("aB3dE5fG");
+
+    expect(firstQueryText()).not.toContain("aB3dE5fG");
+    expect(firstQueryValues()).toEqual(["aB3dE5fG"]);
+  });
+
+  test("возвращает null, если пользователь не найден", async () => {
+    sqlMock.mockResolvedValueOnce([]);
+
+    await expect(findUserBySystemHash("aB3dE5fG")).resolves.toBeNull();
+  });
+
+  test("не обращается к БД при хеше неверного формата", async () => {
+    await expect(findUserBySystemHash("../../etc/passwd")).resolves.toBeNull();
+    await expect(findUserBySystemHash("")).resolves.toBeNull();
+    await expect(findUserBySystemHash("a".repeat(44))).resolves.toBeNull();
+
+    expect(sqlMock).not.toHaveBeenCalled();
+  });
+
+  test("пробрасывает ошибки БД", async () => {
+    const failure = new Error("connect ECONNREFUSED");
+    sqlMock.mockRejectedValue(failure);
+
+    await expect(findUserBySystemHash("aB3dE5fG")).rejects.toBe(failure);
   });
 });

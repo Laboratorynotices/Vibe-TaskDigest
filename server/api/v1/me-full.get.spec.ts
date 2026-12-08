@@ -43,6 +43,7 @@ const identityUser: User = {
 const userRecord: UserRecord = {
   id: 1,
   identityId: "identity-1",
+  name: "Иван",
   systemHash: "aB3dE5fG",
   registeredAt: new Date("2026-11-20T10:00:00.000Z"),
   lastLoginAt: new Date("2026-12-05T09:30:00.000Z"),

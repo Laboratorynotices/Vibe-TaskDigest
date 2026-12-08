@@ -31,7 +31,7 @@ onMounted(() => {
   <div class="app">
     <AuthPanel />
     <NuxtRouteAnnouncer />
-    <NuxtWelcome />
+    <NuxtPage />
     <p class="app__url">{{ appUrl }}</p>
   </div>
 </template>

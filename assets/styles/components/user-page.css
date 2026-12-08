@@ -1,0 +1,30 @@
+/* Блок публичной страницы пользователя. Подключён через assets/styles/style.css. */
+
+.user-page {
+  max-width: 40rem;
+  margin: 2rem auto;
+  padding: 1.5rem;
+  font-family: system-ui, sans-serif;
+  color: #18181b;
+}
+
+.user-page__title {
+  margin: 0 0 1rem;
+  font-size: 2rem;
+  font-weight: 600;
+}
+
+.user-page__status {
+  margin: 0 0 1rem;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: #52525b;
+}
+
+.user-page__status:empty {
+  display: none;
+}
+
+.user-page__status--error {
+  color: #b91c1c;
+}

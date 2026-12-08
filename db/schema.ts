@@ -13,6 +13,13 @@ export const users = pgTable("users", {
   id: serial("id").primaryKey(),
   /** Идентификатор пользователя Netlify Identity, он же ключ поиска записи. */
   identityId: text("identity_id").notNull().unique(),
+  /**
+   * Отображаемое имя из профиля Google.
+   *
+   * Публичное поле: по нему страница пользователя показывает, чья это
+   * статистика. Пустая строка — имени в профиле нет.
+   */
+  name: text("name").notNull().default(""),
   /** Короткий уникальный системный хеш для URL (по умолчанию 8 символов). */
   systemHash: text("system_hash").notNull().unique(),
   /** Момент регистрации в приложении. */
