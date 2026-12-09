@@ -1,0 +1,46 @@
+/* Блок личной страницы пользователя. Подключён через assets/styles/style.css. */
+
+.me-page {
+  max-width: 40rem;
+  margin: 2rem auto;
+  padding: 1.5rem;
+  font-family: system-ui, sans-serif;
+  color: #18181b;
+}
+
+.me-page__title {
+  margin: 0 0 1rem;
+  font-size: 2rem;
+  font-weight: 600;
+}
+
+.me-page__note {
+  margin: 0 0 1rem;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: #52525b;
+}
+
+.me-page__link {
+  color: #1d4ed8;
+}
+
+.me-page__link:focus-visible {
+  outline: 2px solid #1d4ed8;
+  outline-offset: 2px;
+}
+
+.me-page__status {
+  margin: 0 0 1rem;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: #52525b;
+}
+
+.me-page__status:empty {
+  display: none;
+}
+
+.me-page__status--error {
+  color: #b91c1c;
+}
