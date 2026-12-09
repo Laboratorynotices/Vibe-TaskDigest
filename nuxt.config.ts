@@ -67,5 +67,33 @@ export default defineNuxtConfig({
     // (`/en/me`, `/ru/me`), отдельно их перечислять не нужно.
     exclude: ["/me"],
   },
+  hooks: {
+    /**
+     * Переносит устаревшую опцию Vite `css.devSourcemap` в `dev.sourcemap.css`.
+     *
+     * `@nuxt/vite-builder` 4.7.x выставляет `css.devSourcemap` для клиентской и
+     * серверной сборки, а Vite 8.4 переименовал опцию и печатает на каждой
+     * сборке два предупреждения о deprecation (баг Nuxt #37334, в релизе пока
+     * не исправлен). Хук получает итоговый конфиг Vite после того, как Nuxt
+     * выставил опцию, поэтому значение переносится в новый ключ до того, как
+     * Vite прочитает конфиг; поведение (включены ли CSS-карты) сохраняется.
+     *
+     * @param config Итоговый конфиг Vite для одной из сборок (клиент или сервер).
+     */
+    "vite:extendConfig": (config) => {
+      const css = config.css;
+      if (!css || css.devSourcemap === undefined) {
+        return;
+      }
+      const cssSourceMap = css.devSourcemap;
+      // Удаление, а не `false`: предупреждение печатается при любом заданном
+      // значении, включая `false`.
+      delete css.devSourcemap;
+      config.dev = {
+        ...config.dev,
+        sourcemap: { ...config.dev?.sourcemap, css: cssSourceMap },
+      };
+    },
+  },
   devtools: { enabled: true },
 });
