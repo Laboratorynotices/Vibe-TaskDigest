@@ -8,6 +8,7 @@
     "generate": "nuxt generate",
     "preview": "nuxt preview",
     "test": "vitest",
+    "deploy:preview": "bash scripts/deploy-preview.sh",
     "postinstall": "nuxt prepare"
   },
   "dependencies": {
