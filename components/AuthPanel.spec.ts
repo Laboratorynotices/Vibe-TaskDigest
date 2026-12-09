@@ -58,6 +58,7 @@ describe("AuthPanel", () => {
     const button = wrapper.get(".auth-panel__button");
     expect(button.text()).toBe("Войти через Google");
     expect(button.attributes("disabled")).toBeUndefined();
+    expect(wrapper.find(".auth-panel__link").exists()).toBe(false);
   });
 
   test("нажатие на кнопку входа запускает редирект к Google", async () => {
@@ -98,6 +99,8 @@ describe("AuthPanel", () => {
     await flushPromises();
 
     expect(wrapper.get(".auth-panel__name").text()).toBe("Иван");
+    expect(wrapper.get(".auth-panel__link").attributes("href")).toBe("/me");
+    expect(wrapper.get(".auth-panel__link").text()).toBe("Личная страница");
 
     await wrapper.get(".auth-panel__button").trigger("click");
     await flushPromises();

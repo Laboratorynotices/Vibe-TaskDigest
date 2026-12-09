@@ -10,6 +10,11 @@ import { useAuth } from "../app/composables/useAuth";
  * провайдера в дашборде. Настройки Identity (`googleAvailable`) лишь добавляют
  * пояснение, что провайдер выключен: попытка входа в этом случае вернёт ошибку
  * в live-регион.
+ *
+ * Вошедшему пользователю рядом с кнопкой выхода показывается ссылка на личную
+ * страницу `/me`. Панель выводится на всех страницах (`app/app.vue`), поэтому
+ * ссылка доступна сразу после входа без поиска по сайту. Гостю она не нужна:
+ * страница всё равно требует входа.
  */
 const {
   pending,
@@ -41,14 +46,19 @@ onMounted(async () => {
 
     <div v-if="isAuthenticated" class="auth-panel__user">
       <p class="auth-panel__name">{{ displayName }}</p>
-      <button
-        class="auth-panel__button auth-panel__button--secondary"
-        type="button"
-        :disabled="pending"
-        @click="signOut"
-      >
-        Выйти
-      </button>
+      <div class="auth-panel__actions">
+        <NuxtLink class="auth-panel__link" to="/me">
+          Личная страница
+        </NuxtLink>
+        <button
+          class="auth-panel__button auth-panel__button--secondary"
+          type="button"
+          :disabled="pending"
+          @click="signOut"
+        >
+          Выйти
+        </button>
+      </div>
     </div>
 
     <div v-else class="auth-panel__guest">

@@ -28,6 +28,22 @@
   font-weight: 500;
 }
 
+.auth-panel__actions {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.auth-panel__link {
+  color: #1d4ed8;
+  font-size: 0.95rem;
+}
+
+.auth-panel__link:focus-visible {
+  outline: 2px solid #1d4ed8;
+  outline-offset: 2px;
+}
+
 .auth-panel__guest {
   display: flex;
   flex-direction: column;
