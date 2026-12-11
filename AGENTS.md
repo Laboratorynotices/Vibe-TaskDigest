@@ -176,7 +176,7 @@ netlify/
     └── migrations/  # SQL-миграции Netlify DB (применяются при деплое)
 server/
 ├── api/
-│   └── v1/       # HTTP-эндпоинты Nitro, версия 1 (me, me-full)
+│   └── v1/       # HTTP-эндпоинты Nitro, версия 1 (me, me-full, me-projects, projects, users)
 └── utils/        # серверная логика и хелперы + парные *.md и *.spec.ts
                   # auth.ts, users.ts, systemHash.ts
 public/           # статика
